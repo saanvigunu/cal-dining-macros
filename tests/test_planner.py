@@ -105,3 +105,38 @@ class PlateTotalsTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ProteinPicksTests(unittest.TestCase):
+    def test_ranks_by_protein_descending(self):
+        from caldining.planner import protein_picks
+        kept, under, unpublished = protein_picks(breakfast().recipes, 5.0)
+        self.assertTrue(kept)
+        pros = [r.macro("Protein (g)") for r in kept]
+        self.assertEqual(pros, sorted(pros, reverse=True))
+        self.assertTrue(all(p >= 5.0 for p in pros))
+
+    def test_three_buckets_partition_the_menu(self):
+        from caldining.planner import protein_picks
+        menu = breakfast()
+        kept, under, unpublished = protein_picks(menu.recipes, 5.0)
+        total = len(kept) + len(under) + len(unpublished)
+        self.assertEqual(total, len(menu.recipes))
+        for r in under:
+            self.assertLess(r.macro("Protein (g)"), 5.0)
+        for r in unpublished:
+            self.assertIsNone(r.macro("Protein (g)"))
+
+    def test_unpublished_is_not_a_zero(self):
+        from caldining.planner import protein_picks
+        menu = breakfast()
+        recipe = menu.recipes[0]
+        recipe.nutrients["Protein (g)"] = None  # simulate unpublished
+        kept, under, unpublished = protein_picks(menu.recipes, 0.0)
+        self.assertIn(recipe, unpublished)
+        self.assertNotIn(recipe, kept)
+
+    def test_threshold_zero_keeps_everything_published(self):
+        from caldining.planner import protein_picks
+        kept, under, unpublished = protein_picks(breakfast().recipes, 0.0)
+        self.assertEqual(under, [])

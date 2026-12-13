@@ -18,6 +18,7 @@ import sys
 import urllib.request
 
 from .eatec import Menu, parse_file
+from . import planner
 from .planner import MACRO_COLUMNS, Plate, find_recipe, parse_pick
 
 BASE_URL = "https://dining.berkeley.edu/wp-content/uploads/menus-exportimport"
@@ -114,6 +115,22 @@ def cmd_menu(args: argparse.Namespace) -> int:
     menu = _load(args)
     print(f"{menu.location} - {menu.meal_period} - {menu.serve_date.isoformat()}")
     print(f"{'item':<48} {'cal':>5} {'protein':>7} {'carbs':>6} {'fat':>5}")
+    if args.min_protein is not None:
+        # "where's the protein today" mode: a flat ranked list across
+        # stations, with the exclusions stated honestly
+        kept, under, unpublished = planner.protein_picks(
+            menu.recipes, args.min_protein)
+        for r in kept:
+            cal = r.macro("Calories (kcal)")
+            pro = r.macro("Protein (g)")
+            carb = r.macro("Carbohydrate (g)")
+            fat = r.macro("Total Lipid/Fat (g)")
+            size = f"{r.serving_size:g} {r.serving_unit}" if r.serving_size else ""
+            print(f"{r.name[:46]:<48} {_fmt(cal):>5} {_fmt(pro):>7} {_fmt(carb):>6} {_fmt(fat):>5}  {size}")
+        print(f"\n{len(kept)} item(s) with {args.min_protein:g}g+ published protein;"
+              f" {len(under)} under, {len(unpublished)} without published protein excluded")
+        _print_provenance(menu, args.location)
+        return 0
     station = None
     for r in menu.recipes:
         if r.category != station:
@@ -180,6 +197,8 @@ def main(argv: list[str] | None = None) -> int:
     p_menu = sub.add_parser("menu", help="list items with their published macros")
     common(p_menu)
     p_menu.add_argument("--meal", help="breakfast, lunch or dinner (substring ok)")
+    p_menu.add_argument("--min-protein", type=float, default=None,
+                        help="only items with this many grams of published protein or more, ranked")
     p_menu.set_defaults(func=cmd_menu)
 
     p_plate = sub.add_parser("plate", help="sum macros for a set of picks")

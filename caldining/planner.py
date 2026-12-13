@@ -24,6 +24,28 @@ MACRO_COLUMNS = [
 ]
 
 
+def protein_picks(recipes, min_protein):
+    """Rank items with at least min_protein grams of published protein.
+
+    Returns (kept, under, unpublished): items at or above the threshold
+    sorted by protein descending, items below it, and items with no
+    published protein value at all. The three buckets stay separate so
+    the CLI can say exactly what was left out and why - a missing value
+    is not a zero.
+    """
+    kept, under, unpublished = [], [], []
+    for r in recipes:
+        pro = r.macro("Protein (g)")
+        if pro is None:
+            unpublished.append(r)
+        elif pro >= min_protein:
+            kept.append(r)
+        else:
+            under.append(r)
+    kept.sort(key=lambda r: -r.macro("Protein (g)"))
+    return kept, under, unpublished
+
+
 @dataclass
 class PlateItem:
     recipe: Recipe
