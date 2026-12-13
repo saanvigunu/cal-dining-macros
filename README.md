@@ -35,6 +35,7 @@ python3 -m caldining fetch --location Cafe_3 --date 20261116
 
 # see the menu with per-item macros
 python3 -m caldining menu --location Cafe_3 --date 20261116 --meal lunch
+python3 -m caldining menu --location Cafe_3 --date 20261116 --meal lunch --min-protein 15  # ranked protein picks
 
 # sum a plate ("x2" scales servings)
 python3 -m caldining plate --location Cafe_3 --date 20261116 --meal lunch \
